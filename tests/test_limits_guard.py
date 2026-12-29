@@ -1,0 +1,95 @@
+import datetime as dt
+import json
+import pathlib
+import sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "skills/cloud-cost-controller-agent/scripts"))
+import limits_guard as lg
+
+NOW = dt.datetime(2031, 3, 20, 12, 0, tzinfo=dt.timezone.utc)
+
+
+def fake_gh(routes):
+    def run(cmd):
+        assert cmd[:2] == ["gh", "api"], cmd
+        path = cmd[2]
+        best = max((k for k in routes if path.startswith(k)), key=len, default=None)
+        if best is not None:
+            return json.dumps(routes[best])
+        raise RuntimeError("no route for " + path)
+    return run
+
+
+REPOS = [{"name": "app", "full_name": "someone/app", "private": True, "pushed_at": "2031-03-19T10:00:00Z"},
+         {"name": "site", "full_name": "someone/site", "private": False, "pushed_at": "2031-03-19T10:00:00Z"},
+         {"name": "old", "full_name": "someone/old", "private": True, "archived": True, "pushed_at": "2031-03-19T10:00:00Z"}]
+MINE = "user/repos?affiliation=owner&visibility=all"
+
+
+def test_level_thresholds():
+    assert lg.level(50, 100, 0.7, 0.9) == "ok"
+    assert lg.level(70, 100, 0.7, 0.9) == "WARN"
+    assert lg.level(95, 100, 0.7, 0.9) == "ALERT"
+    assert lg.level(95, None, 0.7, 0.9) == "NO CAP"
+
+
+def test_minutes_round_up_and_skip_unbilled():
+    runs = {"workflow_runs": [
+        {"conclusion": "success", "run_started_at": "2031-03-02T10:00:00Z", "updated_at": "2031-03-02T10:00:30Z"},
+        {"conclusion": "failure", "run_started_at": "2031-03-03T10:00:00Z", "updated_at": "2031-03-03T10:02:01Z"},
+        {"conclusion": "skipped", "run_started_at": "2031-03-04T10:00:00Z", "updated_at": "2031-03-04T10:09:00Z"}]}
+    run = fake_gh({MINE: REPOS, "repos/someone/app/actions/runs": runs})
+    rows = lg.check({"meters": [{"name": "m", "kind": "github-actions-minutes", "cap": 4}]}, run, NOW)
+    assert rows[0]["used"] == 4, rows  # 1 + 3, the skipped run is free
+    assert rows[0]["state"] == "ALERT"
+    assert rows[0]["parts"] == {"app": 4}
+
+
+def test_deployments_count_only_last_day():
+    deps = [{"created_at": "2031-03-20T01:00:00Z"}, {"created_at": "2031-03-19T13:00:00Z"}, {"created_at": "2031-03-17T01:00:00Z"}]
+    run = fake_gh({"orgs/team/repos?type=all": [dict(REPOS[0], full_name="team/app")], "repos/team/app/deployments": deps})
+    rows = lg.check({"meters": [{"name": "d", "kind": "github-deployments-24h", "org": "team", "cap": 10}]}, run, NOW)
+    assert rows[0]["used"] == 2 and rows[0]["state"] == "ok"
+
+
+def test_last_run_red_and_stale():
+    red = {"workflow_runs": [{"conclusion": "failure", "created_at": "2031-03-20T02:00:00Z"}]}
+    old = {"workflow_runs": [{"conclusion": "success", "created_at": "2031-03-15T02:00:00Z"}]}
+    m = {"name": "n", "kind": "github-last-run", "repo": "a/b", "workflow": "ci.yml"}
+    assert lg.check({"meters": [m]}, fake_gh({"repos/a/b": red}), NOW)[0]["state"] == "ALERT"
+    stale = lg.check({"meters": [m]}, fake_gh({"repos/a/b": old}), NOW)[0]
+    assert stale["state"] == "WARN" and "stale" in stale["detail"]
+
+
+def test_failed_read_is_not_zero():
+    def broken(cmd):
+        raise RuntimeError("not signed in")
+    rows = lg.check({"meters": [{"name": "x", "kind": "github-deployments-24h", "cap": 3}]}, broken, NOW)
+    assert rows[0]["state"] == "NOT READ" and "used" not in rows[0]
+    assert "unknown, not as zero" in lg.render(rows)
+
+
+def test_command_and_static_meters():
+    rows = lg.check({"meters": [
+        {"name": "c", "kind": "command", "command": ["x"], "cap": 1000},
+        {"name": "s", "kind": "static", "used": 8, "cap": 10}]}, lambda cmd: "sent: 1,250 messages\n", NOW)
+    assert rows[0]["used"] == 1250 and rows[0]["state"] == "ALERT"
+    assert rows[1]["state"] == "WARN"
+    assert lg.exit_code(rows, "never") == 0 and lg.exit_code(rows, "alert") == 2
+
+
+def test_example_config_has_no_caps():
+    assert all(m.get("cap") is None for m in lg.EXAMPLE["meters"])
+
+
+def test_public_listing_is_never_used():
+    run = fake_gh({"users/": [{"name": "x", "full_name": "a/x", "private": False}]})
+    rows = lg.check({"meters": [{"name": "m", "kind": "github-actions-minutes", "cap": 10}]}, run, NOW)
+    assert rows[0]["state"] == "NOT READ", rows
+
+
+def test_no_private_repos_is_said_not_hidden():
+    run = fake_gh({MINE: [REPOS[1]]})
+    rows = lg.check({"meters": [{"name": "m", "kind": "github-actions-minutes", "cap": 10}]}, run, NOW)
+    assert any("no private repos visible" in k for k in rows[0]["parts"])
+    assert "no private repos visible" in lg.render(rows)
