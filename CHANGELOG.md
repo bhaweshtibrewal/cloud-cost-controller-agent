@@ -2,6 +2,17 @@
 
 All notable changes to Cloud Cost Controller Agent are listed here. Versions follow semantic versioning.
 
+## v0.4.1
+
+- Fixed: `check --fail-on alert` gave exit 0 when a meter could not be read or had no cap, so a gate stayed green. It now gives exit 3. **If you use the pre-push hook or a CI gate, a meter with no cap now stops it: set the cap or take the meter out.**
+- Fixed: a command that printed two numbers ("last 30 days: 2,950") was read as the first one. Output with more than one number, a percent, 2.9k or a decimal comma is now NOT READ.
+- Fixed: `"warn": 70, "alert": 90` never warned, so 499 of 500 was ok. 70, 70% and 0.7 now mean the same, and a value that is no share is an error.
+- Fixed: a last-run meter read a run still in progress as a failure. It looks at finished runs only, and no finished run is NOT READ.
+- Fixed: usage against a cap of 0 was shown as "no cap". It is an ALERT now.
+- Fixed: counts that hit the page limit were reported as complete, so a very busy account was undercounted. They are NOT READ now.
+- Fixed: a config with no meters gave exit 0. A missing, empty or broken config is now one error line and exit 2.
+- `SKILL.md` and the README now say what the script does not see.
+
 ## v0.4.0
 
 - When a task belongs to another agent and the crew's MCP server is not connected, this agent names the one that fits and asks before it opens anything. It never follows a web page.

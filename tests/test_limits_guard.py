@@ -93,3 +93,89 @@ def test_no_private_repos_is_said_not_hidden():
     rows = lg.check({"meters": [{"name": "m", "kind": "github-actions-minutes", "cap": 10}]}, run, NOW)
     assert any("no private repos visible" in k for k in rows[0]["parts"])
     assert "no private repos visible" in lg.render(rows)
+
+
+# --- hard inputs that used to give a false "ok" ------------------------------------------------------------
+def one(meter, run=None, **config):
+    return lg.check({"meters": [dict({"name": "m"}, **meter)], **config}, run, NOW)[0]
+
+
+def cli(data, *args):
+    import contextlib
+    import io
+    import tempfile
+    out = io.StringIO()
+    with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+        p = pathlib.Path(tmp) / "limits.json"
+        p.write_bytes(data if isinstance(data, bytes) else json.dumps(data).encode())
+        code = lg.main(["check", str(p), "--profile", str(p.parent / "none.md"), *args])
+    return code, out.getvalue()
+
+
+OK = {"name": "ok", "kind": "static", "used": 1, "cap": 100}
+
+
+def test_a_gate_does_not_stay_green_on_an_unread_meter():
+    for bad in ({"name": "x", "kind": "static", "used": "lots", "cap": 5}, {"name": "x", "kind": "static", "used": 5, "cap": None}):
+        for gate in ("alert", "warn"):
+            assert cli({"meters": [OK, bad]}, "--fail-on", gate)[0] == 3
+        assert cli({"meters": [OK, bad]})[0] == 0
+    assert cli({"meters": [OK]}, "--fail-on", "alert")[0] == 0
+    assert cli({"meters": [dict(OK, used=99), {"name": "x", "kind": "nope"}]}, "--fail-on", "alert")[0] == 2
+
+
+def test_nothing_read_is_never_exit_0():
+    assert cli({"meters": [{"name": "x", "kind": "nope"}]})[0] == 3
+    for empty in ({"meters": []}, {}, [], b"not json"):
+        code, out = cli(empty)
+        assert code == 2 and "error" in out, out
+
+
+def test_a_command_that_prints_two_numbers_is_not_guessed():
+    m = {"kind": "command", "command": ["x"], "cap": 3000}
+    for text in ("Emails sent in the last 30 days: 2,950", "2950 of 3000", "2.9k", "98%", "1,5", "-4", "none"):
+        assert one(m, lambda c, t=text: t)["state"] == "NOT READ", text
+    for text in ("2950\n", "sent: 2,950 messages", "2950.0"):
+        assert one(m, lambda c, t=text: t)["state"] == "ALERT", text
+
+
+def test_warn_and_alert_written_as_percent():
+    m = {"kind": "static", "used": 499, "cap": 500}
+    assert one(m, warn=70, alert=90)["state"] == "ALERT" and one(m, warn="70%", alert="90%")["state"] == "ALERT"
+    assert one(dict(m, used=400), warn=70, alert=90)["state"] == "WARN"
+    assert cli({"meters": [OK], "alert": 900})[0] == 2
+
+
+def test_a_cap_of_zero_with_usage_is_an_alert_and_odd_numbers_are_not_read():
+    assert one({"kind": "static", "used": 5, "cap": 0})["state"] == "ALERT"
+    for used, cap in ((float("nan"), 5), (-1, 5), (1, -5), (1, "500")):
+        assert one({"kind": "static", "used": used, "cap": cap})["state"] == "NOT READ", (used, cap)
+
+
+def test_last_run_asks_for_finished_runs_only():
+    asked = []
+
+    def run(cmd):
+        asked.append(cmd[2])
+        return json.dumps({"workflow_runs": []})
+    m = {"kind": "github-last-run", "repo": "a/b", "workflow": "ci.yml"}
+    assert one(m, run)["state"] == "NOT READ" and "status=completed" in asked[0]
+
+
+def test_a_count_that_was_cut_off_is_not_a_count():
+    rows = [{"created_at": "2031-03-20T01:00:00Z"}] * 100
+    run = fake_gh({MINE: REPOS[:1], "repos/someone/app/deployments": rows})
+    assert one({"kind": "github-deployments-24h", "cap": 100000}, run)["state"] == "NOT READ"
+    pages = []
+    day = {"conclusion": "success", "run_started_at": "2031-03-02T10:00:00Z", "updated_at": "2031-03-02T10:00:30Z"}
+
+    def capped(cmd):  # GitHub answers 1,000 runs and then empty pages
+        if "/actions/runs" not in cmd[2]:
+            return json.dumps(REPOS[:1])
+        pages.append(cmd[2])
+        return json.dumps({"workflow_runs": [day] * 100 if len(pages) <= 10 else []})
+    assert one({"kind": "github-actions-minutes", "cap": 100000}, capped)["state"] == "NOT READ"
+
+
+def test_config_with_a_byte_order_mark_is_read():
+    assert cli(json.dumps({"meters": [OK]}).encode("utf-8-sig"))[0] == 0

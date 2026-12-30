@@ -1,7 +1,7 @@
 {
   "name": "cloud-cost-controller-agent",
   "description": "Use when a CI run or deploy did not start, before the first push of a session, when you wonder how many CI minutes or deploys you have left or when a cloud bill jumped and you want to know why. Also for adding meters to a new project. Reads each free-plan allowance you track and shows it as ok, WARN or ALERT against a cap you set from the provider's own page. A meter it cannot read is never counted as zero. Reads only and never writes. Reviews a monthly bill with a number behind each rise. Not for choosing a database plan (use database-cost-strategist-agent).",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "author": {
     "name": "Bhawesh Tibrewal"
   },

@@ -14,8 +14,8 @@ Update `used` when you look. A stale static meter is worse than none, so add a `
 
 ## command
 
-Any command that prints a number. The first number in its output is used. Commas are ignored. The command runs
-without a shell, so pipes and `$VARS` do not expand. Wrap them in a small script if you need them.
+Any command that prints one number, such as `2950` or `sent: 2,950`. Output with two numbers, a percent or `2.9k` is
+NOT READ, because picking one would be a guess. The command runs without a shell, so pipes and `$VARS` do not expand. Wrap them in a small script if you need them.
 
 ```json
 {"name": "Rows in the free database", "kind": "command", "command": ["./scripts/count_rows.sh"], "cap": 500000}
@@ -68,7 +68,7 @@ this as a lower bound.
 
 ## github-last-run
 
-Not a count. It reports the newest run of one workflow (for example a nightly test run) and flags it when it failed
+Not a count. It reports the newest finished run of one workflow (for example a nightly test run) and flags it when it failed
 or when no run happened inside `max_age_hours`.
 
 ```json
@@ -77,5 +77,5 @@ or when no run happened inside `max_age_hours`.
 
 ## Thresholds
 
-`warn` and `alert` at the top of the file are shares of the cap. The defaults are 0.7 and 0.9. A meter with no cap shows
+`warn` and `alert` at the top of the file are shares of the cap (0.7, 70 and 70% mean the same). The defaults are 0.7 and 0.9. A meter with no cap shows
 `NO CAP` so you notice it is not protecting you yet.

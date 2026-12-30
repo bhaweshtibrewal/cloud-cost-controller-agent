@@ -7,7 +7,7 @@ metadata:
   source: "https://github.com/bhaweshtibrewal/cloud-cost-controller-agent"
   publisher: "Bhawesh Tibrewal"
   license: "Apache-2.0"
-  version: "0.4.0"
+  version: "0.4.1"
 ---
 
 # Cloud Cost Controller Agent
@@ -111,7 +111,8 @@ is no cap. A rise with no numeric why is reported as unexplained, not guessed.
 ## Outputs
 
 - A short terminal report, or JSON with `--json` for other tools.
-- Exit code 0 by default, 2 when `--fail-on` is met.
+- Exit code 0 by default, 2 when `--fail-on` is met, 3 when `--fail-on` is set and a meter was NOT READ or has NO CAP
+  (or when no meter could be read at all). A gate must treat 3 as a stop.
 - No files written by the check. The config and the trend history are the user's files.
 - For a bill review: `spend-review.md` with the top items, the changes and their reasons.
 
@@ -162,6 +163,8 @@ paths or secrets.
 ## References
 
 - `scripts/limits_guard.py`: init and check (standard library plus the optional `gh` CLI).
+  It does not see an allowance with no meter in the file, or a unit mix-up between used and cap (MB against GB).
+  CI minutes assume one job per run and deploys count GitHub's own records, so treat both as a floor.
 - `references/meter-recipes.md`: every meter kind with an example.
 - `references/setting-caps.md`: how to pick caps you can trust.
 - `references/when-it-alerts.md`: what to do at WARN, ALERT, NOT READ and a red nightly run.
