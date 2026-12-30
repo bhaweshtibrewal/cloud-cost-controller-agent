@@ -1,6 +1,6 @@
 {
   "description": "Cloud Cost Controller Agent: a free, open-source AI agent skill for Claude, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot. It reads how much of each free-plan allowance you have used (CI minutes. Apache-2.0.",
-  "homepage": "https://bhaweshtibrewal.github.io/xtarvrse-skills/cloud-cost-controller-agent/",
+  "homepage": "https://bhaweshtibrewal.com/ai-agents/cloud-cost-controller-agent/",
   "topics": [
     "finops",
     "free-tier",
