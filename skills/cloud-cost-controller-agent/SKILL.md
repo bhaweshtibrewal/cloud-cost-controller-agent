@@ -1,13 +1,13 @@
 ---
 name: cloud-cost-controller-agent
 description: >-
-  Reads how much of each free-plan allowance you have used (CI minutes, deploys per day and any metered count you add) and warns before a limit blocks you. Also reviews a monthly cloud bill with a numeric why for each rise. Read only. Use when a CI run or deploy did not start, before the first push of a session, when a bill or allowance may run out, when a cloud bill jumped or to add meters for a new project. Not for choosing a database plan (use database-cost-strategist-agent).
+  Use when a CI run or deploy did not start, before the first push of a session, when you wonder how many CI minutes or deploys you have left or when a cloud bill jumped and you want to know why. Also for adding meters to a new project. Reads each free-plan allowance you track and shows it as ok, WARN or ALERT against a cap you set from the provider's own page. A meter it cannot read is never counted as zero. Reads only and never writes. Reviews a monthly bill with a number behind each rise. Not for choosing a database plan (use database-cost-strategist-agent).
 license: Apache-2.0
 metadata:
   source: "https://github.com/bhaweshtibrewal/cloud-cost-controller-agent"
   publisher: "Bhawesh Tibrewal"
   license: "Apache-2.0"
-  version: "0.1.0"
+  version: "0.2.0"
 ---
 
 # Cloud Cost Controller Agent
@@ -153,8 +153,8 @@ paths or secrets.
 - If the `bhaweshtibrewal-crew` MCP server is connected: call `suggest_improvement` with agent `cloud-cost-controller-agent` and the
   text. It shows what will be sent. Call it again with `confirm: true` only after the user's yes. If it says
   suggestions are not open yet, use the GitHub route it shows.
-- GitHub route: the user forks https://github.com/bhaweshtibrewal/cloud-cost-controller-agent and opens a pull request that adds the
-  text to `skills/cloud-cost-controller-agent/references/crew-learnings.md`. Never change SKILL.md in a suggestion.
+- GitHub route: the user forks https://github.com/bhaweshtibrewal/ai-agents and opens a pull request that adds the text to
+  `learnings/cloud-cost-controller-agent.md` (create the file if it is not there). Never change SKILL.md in a suggestion.
 - The maker reviews every suggestion before anything changes. What is sent and kept:
   https://bhaweshtibrewal.com/ai-agents/privacy/
 

@@ -1,0 +1,10 @@
+{
+  "warn": 0.7,
+  "alert": 0.9,
+  "meters": [
+    {"name": "Emails sent this month", "kind": "static", "used": 1200, "cap": 3000},
+    {"name": "Storage used (MB)", "kind": "static", "used": 940, "cap": 1000},
+    {"name": "Builds this month", "kind": "static", "used": 410, "cap": 500},
+    {"name": "Database rows", "kind": "static", "used": 90000, "cap": null}
+  ]
+}
