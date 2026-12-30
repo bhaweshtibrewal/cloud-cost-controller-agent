@@ -123,27 +123,27 @@
 <line x1="1214.3" y1="320.7" x2="1014.0" y2="233.7" stroke="#4FD8C6" stroke-opacity="0.35" stroke-width="1.2"/>
 <line x1="1104.3" y1="174.9" x2="1094.4" y2="117.5" stroke="#4FD8C6" stroke-opacity="0.35" stroke-width="1.2"/>
 <line x1="1104.3" y1="174.9" x2="1014.0" y2="233.7" stroke="#4FD8C6" stroke-opacity="0.35" stroke-width="1.2"/>
-<circle cx="843.4" cy="337.6" r="20" fill="url(#halo)"/>
+<circle cx="843.4" cy="337.6" r="20" fill="#4FD8C6" fill-opacity=".14"/>
 <circle cx="843.4" cy="337.6" r="4.2" fill="#4FD8C6"/>
-<circle cx="843.4" cy="337.6" r="9" fill="none" stroke="#4FD8C6" stroke-opacity=".45"/>
-<circle cx="1014.0" cy="233.7" r="20" fill="url(#halo)"/>
+<circle cx="843.4" cy="337.6" r="9" fill="none" stroke="#4FD8C6" stroke-opacity=".5"/>
+<circle cx="1014.0" cy="233.7" r="20" fill="#4FD8C6" fill-opacity=".14"/>
 <circle cx="1014.0" cy="233.7" r="4.2" fill="#4FD8C6"/>
-<circle cx="1014.0" cy="233.7" r="9" fill="none" stroke="#4FD8C6" stroke-opacity=".45"/>
-<circle cx="1094.4" cy="117.5" r="20" fill="url(#halo)"/>
+<circle cx="1014.0" cy="233.7" r="9" fill="none" stroke="#4FD8C6" stroke-opacity=".5"/>
+<circle cx="1094.4" cy="117.5" r="20" fill="#4FD8C6" fill-opacity=".14"/>
 <circle cx="1094.4" cy="117.5" r="4.2" fill="#4FD8C6"/>
-<circle cx="1094.4" cy="117.5" r="9" fill="none" stroke="#4FD8C6" stroke-opacity=".45"/>
-<circle cx="909.1" cy="62.3" r="20" fill="url(#halo)"/>
+<circle cx="1094.4" cy="117.5" r="9" fill="none" stroke="#4FD8C6" stroke-opacity=".5"/>
+<circle cx="909.1" cy="62.3" r="20" fill="#4FD8C6" fill-opacity=".14"/>
 <circle cx="909.1" cy="62.3" r="4.2" fill="#4FD8C6"/>
-<circle cx="909.1" cy="62.3" r="9" fill="none" stroke="#4FD8C6" stroke-opacity=".45"/>
-<circle cx="941.8" cy="106.6" r="20" fill="url(#halo)"/>
+<circle cx="909.1" cy="62.3" r="9" fill="none" stroke="#4FD8C6" stroke-opacity=".5"/>
+<circle cx="941.8" cy="106.6" r="20" fill="#4FD8C6" fill-opacity=".14"/>
 <circle cx="941.8" cy="106.6" r="4.2" fill="#4FD8C6"/>
-<circle cx="941.8" cy="106.6" r="9" fill="none" stroke="#4FD8C6" stroke-opacity=".45"/>
-<circle cx="1214.3" cy="320.7" r="20" fill="url(#halo)"/>
+<circle cx="941.8" cy="106.6" r="9" fill="none" stroke="#4FD8C6" stroke-opacity=".5"/>
+<circle cx="1214.3" cy="320.7" r="20" fill="#4FD8C6" fill-opacity=".14"/>
 <circle cx="1214.3" cy="320.7" r="4.2" fill="#4FD8C6"/>
-<circle cx="1214.3" cy="320.7" r="9" fill="none" stroke="#4FD8C6" stroke-opacity=".45"/>
-<circle cx="1104.3" cy="174.9" r="20" fill="url(#halo)"/>
+<circle cx="1214.3" cy="320.7" r="9" fill="none" stroke="#4FD8C6" stroke-opacity=".5"/>
+<circle cx="1104.3" cy="174.9" r="20" fill="#4FD8C6" fill-opacity=".14"/>
 <circle cx="1104.3" cy="174.9" r="4.2" fill="#4FD8C6"/>
-<circle cx="1104.3" cy="174.9" r="9" fill="none" stroke="#4FD8C6" stroke-opacity=".45"/>
+<circle cx="1104.3" cy="174.9" r="9" fill="none" stroke="#4FD8C6" stroke-opacity=".5"/>
 <circle cx="560.9" cy="341.6" r="0.7" fill="#7C776E" fill-opacity=".5"/>
 <circle cx="952.7" cy="320.8" r="1.1" fill="#7C776E" fill-opacity=".5"/>
 <circle cx="1063.7" cy="170.1" r="1.0" fill="#7C776E" fill-opacity=".5"/>
@@ -207,9 +207,9 @@
 <rect width="1280" height="400" fill="url(#fade)"/>
 </g>
 <rect x=".5" y=".5" width="1279" height="399" rx="18" fill="none" stroke="#2A2A31"/>
-<rect x="56" y="52" width="314" height="30" rx="15" fill="#15151A" stroke="#2A2A31"/>
+<rect x="56" y="52" width="440" height="30" rx="15" fill="#15151A" stroke="#2A2A31"/>
 <circle cx="73" cy="67" r="4.5" fill="#4FD8C6"/>
-<text x="87" y="72" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12.5" letter-spacing="1.4" fill="#B9B4AA">XTARVRSE SKILLS  ·  OPERATIONS</text>
+<text x="87" y="72" font-family="Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12.5" letter-spacing="1.4" fill="#B9B4AA">BHAWESH TIBREWAL  ·  AI AGENT  ·  OPERATIONS</text>
 <text x="53" y="185" font-family="Geist, Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="48" font-weight="700" letter-spacing="-1.4" fill="#F6F3EC">Cloud Cost Controller Agent</text>
 <text x="56" y="229" font-family="Geist, Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="22" fill="#B9B4AA">Warn before a free-plan limit blocks you</text>
 <rect x="56.5" y="303.5" width="624" height="41" rx="20" fill="#15151A" stroke="#2A2A31"/>
