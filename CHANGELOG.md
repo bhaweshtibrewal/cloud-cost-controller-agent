@@ -2,6 +2,14 @@
 
 All notable changes to Cloud Cost Controller Agent are listed here. Versions follow semantic versioning.
 
+## v0.5.0
+
+- New: `scripts/first_wall.py` reads your project, finds the free plans it runs on and says which one is full first and at how many visits a month. It opens no connection. `--config` writes a `limits.json` with the caps filled in.
+- New: `scripts/walls.json` holds the caps of Netlify, Vercel, Cloudflare, Render, GitHub Actions, Supabase, Neon, Upstash and Resend with the provider's sentence, link and date (31 Dec 2026).
+- New: `scripts/meters.py` prints AI spend this month (OpenAI, Anthropic, OpenRouter) or the size of a Postgres database. It uses the network. The provider meters were tested with invented answers, not with a live account.
+- Changed: GitHub's free allowance for private repos is 12 USD a month now, not a number of minutes. `references/meter-recipes.md` says how to turn it into minutes.
+- Changed: `SKILL.md` starts with a result. The set-up asks 3 questions.
+
 ## v0.4.1
 
 - Fixed: `check --fail-on alert` gave exit 0 when a meter could not be read or had no cap, so a gate stayed green. It now gives exit 3. **If you use the pre-push hook or a CI gate, a meter with no cap now stops it: set the cap or take the meter out.**

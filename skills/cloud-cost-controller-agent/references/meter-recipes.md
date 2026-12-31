@@ -23,23 +23,21 @@ NOT READ, because picking one would be a guess. The command runs without a shell
 
 The command must only read. Never point a meter at something that writes, sends or charges.
 
-## More `command` recipes (read only)
+## Ready meters: `scripts/meters.py`
 
-Each provider's command changes over time. Check the provider docs today before you rely on one. Wrap pipes in a
-small script, since meters run without a shell.
+One number, read only. The key stays in an environment variable. An error is NOT READ, never 0.
 
-```json
-{"name": "Other CI host minutes this month", "kind": "command", "command": ["./meters/ci_minutes.sh"], "cap": null,
- "note": "script calls the CI host's usage API with a read-only token; cap from the plan page"}
-{"name": "Host deploys today", "kind": "command", "command": ["./meters/deploys_today.sh"], "cap": null,
- "note": "counts today's deployments from the host CLI list command"}
-{"name": "Email sends today", "kind": "command", "command": ["./meters/email_sends.sh"], "cap": null,
- "note": "reads the email provider's usage endpoint"}
-{"name": "AI provider spend to date (USD)", "kind": "command", "command": ["./meters/ai_spend.sh"], "cap": null,
- "note": "reads the provider's usage or cost endpoint with an admin read-only key"}
-```
+| Command | Reads | Needs | Source, read 31 Dec 2026 |
+|---|---|---|---|
+| `meters.py openrouter` | USD this UTC month for one key | `OPENROUTER_API_KEY`, the normal key | https://openrouter.ai/docs/api-reference/limits |
+| `meters.py openai` | USD this month | `OPENAI_ADMIN_KEY`, an admin key | https://developers.openai.com/api/reference/resources/organization/subresources/audit_logs/subresources/usage |
+| `meters.py anthropic` | USD this month up to yesterday | `ANTHROPIC_ADMIN_KEY`, an admin key of an organisation | https://platform.claude.com/docs/en/manage-claude/usage-cost-api |
+| `meters.py postgres` | database size in MB | `DATABASE_URL` and `psql` | your own database |
 
-The script prints one number and nothing that spends, sends or writes.
+The three provider meters were tested with invented answers in the documented shape, not with a live account. Compare the first
+number with the dashboard. Anthropic calls that endpoint its older one and has a newer one in beta.
+
+For anything else write a small script that prints one number and only reads.
 
 ## Trend
 
@@ -54,6 +52,8 @@ Adds up CI minutes this calendar month across the signed-in account's own repos 
 count, because public repos usually run free. Set `"private_only": false` if your plan counts both.
 
 - Each run counts as its length in minutes, rounded up, since per-job billing usually rounds that way.
+- GitHub Free gives 12 USD a month, not minutes (read 31 Dec 2026). At 0.006 USD for a Linux 2-core minute that is 2,000 minutes, the cap
+  to use here. Windows costs 0.010 and macOS 0.062 a minute: https://docs.github.com/en/billing/reference/actions-runner-pricing
 - It assumes one job per run. A workflow with a matrix of five jobs bills about five times what this shows. If you
   use matrices, lower the cap or treat the number as a floor.
 - Runs that were skipped or waited for approval are not counted.
