@@ -21,7 +21,8 @@ NOT READ, because picking one would be a guess. The command runs without a shell
 {"name": "Rows in the free database", "kind": "command", "command": ["./scripts/count_rows.sh"], "cap": 500000}
 ```
 
-The command must only read. Never point a meter at something that writes, sends or charges.
+A command runs only with `--run-commands`. Without it the meter shows the command and is NOT READ. Read a `limits.json` that you did not
+write before you add the flag. The command must only read. Never point a meter at something that writes, sends or charges.
 
 ## Ready meters: `scripts/meters.py`
 
@@ -41,7 +42,7 @@ For anything else write a small script that prints one number and only reads.
 
 ## Trend
 
-Keep each run: `python3 scripts/limits_guard.py check limits.json --json > history/$(date +%F).json`. With two or more
+Keep each run: `python3 scripts/limits_guard.py check limits.json --run-commands --json > history/$(date +%F).json`. With two or more
 files, burn rate = (used now minus used at the first file) divided by days between them. Days left = (cap minus used
 now) divided by burn rate. Report it as "at this pace the cap is hit on day 23 of the window". Reset the history at
 the start of each billing window.
@@ -57,7 +58,9 @@ count, because public repos usually run free. Set `"private_only": false` if you
 - It assumes one job per run. A workflow with a matrix of five jobs bills about five times what this shows. If you
   use matrices, lower the cap or treat the number as a floor.
 - Runs that were skipped or waited for approval are not counted.
-- Repos with no push in the last `active_days` (default 45) are skipped to save API calls.
+- Every private repo is asked, also one without a push for months, because a schedule there still uses minutes. Deploys: repos without a
+  push in 2 days are not asked and the line says how many.
+- No private repo visible is NOT READ, never 0.
 - Larger runners and other operating systems often bill at a multiple. Check your plan page.
 
 ## github-deployments-24h

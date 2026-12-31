@@ -31,9 +31,14 @@ def need(name):
     return v
 
 
+class _Stay(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a, **k):  # the key must not go to another address
+        return None
+
+
 def get(url, headers):
     try:
-        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "meters/1", **headers}), timeout=30) as r:
+        with urllib.request.build_opener(_Stay).open(urllib.request.Request(url, headers={"User-Agent": "meters/1", **headers}), timeout=30) as r:
             return json.load(r)
     except urllib.error.HTTPError as e:
         raise Stop(f"the provider answered {e.code}" + (" (wrong kind of key?)" if e.code in (401, 403) else ""))

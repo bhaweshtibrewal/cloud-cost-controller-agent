@@ -111,3 +111,31 @@ def test_a_meter_that_was_not_read_is_never_zero():
         assert mt.postgres(NOW, fake) == 412.5
     finally:
         del os.environ["DATABASE_URL"]
+
+
+def test_a_key_does_not_follow_a_redirect():
+    import http.server
+    import threading
+    asked = []
+
+    class H(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            asked.append((self.path, self.headers.get("Authorization")))
+            self.send_response(302 if self.path == "/a" else 200)
+            self.send_header("Location", f"http://localhost:{self.server.server_port}/b")
+            self.end_headers()
+            self.wfile.write(b"{}")
+
+        def log_message(self, *a):
+            pass
+    s = http.server.HTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=s.serve_forever, daemon=True).start()
+    try:
+        mt.get(f"http://127.0.0.1:{s.server_port}/a", {"Authorization": "Bearer x"})
+    except mt.Stop as e:
+        assert "302" in str(e) and asked == [("/a", "Bearer x")], asked
+    else:
+        raise AssertionError(asked)
+    finally:
+        s.shutdown()
+        s.server_close()

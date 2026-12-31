@@ -20,4 +20,6 @@ Rules:
 
 - A skip always carries a reason. The reason lands in `.git/limits-skips.log`.
 - Review the skip log weekly. Two skips for the same meter mean the cap or the plan needs the owner.
+- Command meters are NOT READ here and hold the push. When you wrote every command in `limits.json` yourself, add `--run-commands` to the
+  line. Not when others can change that file: their command would run on your machine at each push.
 - The hook only reads. It never changes the plan or the cap.

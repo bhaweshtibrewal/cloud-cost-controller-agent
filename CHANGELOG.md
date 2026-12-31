@@ -2,6 +2,15 @@
 
 All notable changes to Cloud Cost Controller Agent are listed here. Versions follow semantic versioning.
 
+## v0.5.1
+
+- Fixed: `limits_guard.py check` ran any program that a `limits.json` named, although its help said "read only". A file in a cloned repo was enough. **Command meters now need `--run-commands`.** Without it the command is shown and the meter is NOT READ, so a gate with `--fail-on` gives exit 3 until you add the flag.
+- Fixed: when the `gh` account saw no private repo the CI minutes were 0 and "ok". They are NOT READ now.
+- Fixed: a private repo without a push for 45 days was left out without a word, although its nightly run uses minutes. The setting `active_days` is gone.
+- Changed: for deploys the line says how many repos were not asked.
+- Fixed: `meters.py` would have sent your key along if a provider had answered with a redirect. It stops with the number of the answer.
+- Names from the file and from GitHub are printed as one line without hidden characters.
+
 ## v0.5.0
 
 - New: `scripts/first_wall.py` reads your project, finds the free plans it runs on and says which one is full first and at how many visits a month. It opens no connection. `--config` writes a `limits.json` with the caps filled in.

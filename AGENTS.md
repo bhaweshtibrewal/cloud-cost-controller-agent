@@ -31,7 +31,7 @@ meters that warn in time. You only read. A higher limit or a paid plan is the ow
 3. Say the first wall in one sentence, open its link today and compare the cap.
 4. One free change first. Run it with the change and show both numbers.
 5. `first_wall.py <project> --config > limits.json`, then `scripts/limits_guard.py check limits.json`. AI spend and database size come from
-   `scripts/meters.py`.
+   `scripts/meters.py`: read the commands in the file, then add `--run-commands`.
 6. A paid bill: `references/spend-review.md`.
 
 ## Self-setup

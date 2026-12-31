@@ -4,10 +4,13 @@
   python3 limits_guard.py init > limits.json      write an example config (caps left empty on purpose)
   python3 limits_guard.py check limits.json       print every meter with ok, WARN, ALERT or NOT READ
   python3 limits_guard.py check limits.json --json --fail-on alert
+  python3 limits_guard.py check limits.json --run-commands     also run the programs that the file names
 
 Caps are never built in. Fill each one from the provider's own pricing or billing page, read the day you set it.
 Meter kinds: static, command, github-actions-minutes, github-deployments-24h, github-last-run.
 The GitHub kinds call the `gh` CLI, which must already be signed in. Nothing here writes, deletes or sends.
+A command meter runs a program that the config names. Without --run-commands it is shown and NOT READ, because a config that came
+with somebody else's repo could name any program. Read the file first, then add the flag.
 
 Exit codes: 0 fine. 2 when --fail-on is met. 3 when --fail-on is set and a meter was not read or has no cap. Also 3
 when no meter at all could be read, with or without --fail-on. A config that cannot be used is exit 2 with an error line.
@@ -113,10 +116,10 @@ def actions_minutes(run, meter, now):
     repos = list_repos(run, meter)
     start = dt.datetime(now.year, now.month, 1, tzinfo=dt.timezone.utc)
     per_repo = {}
-    for r in repos:
+    if meter.get("private_only", True) and not any(r.get("private") for r in repos):
+        raise RuntimeError("no private repos visible: check the gh account and token scopes")
+    for r in repos:  # also those without a push for months: a nightly schedule still uses minutes
         if meter.get("private_only", True) and not r.get("private"):
-            continue
-        if r.get("pushed_at") and ts(r["pushed_at"]) < start - dt.timedelta(days=meter.get("active_days", 45)):
             continue
         name = r["full_name"]
         q = f"repos/{name}/actions/runs?created=" + quote(">=" + start.strftime("%Y-%m-%d"))
@@ -129,17 +132,16 @@ def actions_minutes(run, meter, now):
             total += math.ceil(secs / 60)
         if total:
             per_repo[r["name"]] = total
-    if meter.get("private_only", True) and not any(r.get("private") for r in repos):
-        per_repo["(no private repos visible: check the gh account and token scopes)"] = 0
     return sum(per_repo.values()), per_repo
 
 
 def deployments_24h(run, meter, now):
     repos = list_repos(run, meter)
     since = now - dt.timedelta(hours=24)
-    per_repo = {}
+    per_repo, quiet = {}, 0
     for r in repos:
         if r.get("pushed_at") and ts(r["pushed_at"]) < now - dt.timedelta(days=2):
+            quiet += 1
             continue
         name = r["full_name"]
         n = 0
@@ -149,6 +151,8 @@ def deployments_24h(run, meter, now):
             n += 1
         if n:
             per_repo[r["name"]] = n
+    if quiet:
+        per_repo[f"({quiet} repos without a push in 2 days were not asked)"] = 0
     return sum(per_repo.values()), per_repo
 
 
@@ -188,7 +192,7 @@ def only_number(text: str) -> float:
     return float(found[0].replace(",", ""))
 
 
-def check(config: dict, run=default_runner, now: dt.datetime | None = None) -> list[dict]:
+def check(config: dict, run=default_runner, now: dt.datetime | None = None, commands: bool = False) -> list[dict]:
     now = now or dt.datetime.now(tz=dt.timezone.utc)
     warn, alert = share_of(config.get("warn", 0.7), "warn"), share_of(config.get("alert", 0.9), "alert")
     out = []
@@ -202,6 +206,8 @@ def check(config: dict, run=default_runner, now: dt.datetime | None = None) -> l
                 continue
             if kind == "static":
                 used, parts = usage(m["used"]), {}
+            elif kind == "command" and not commands:
+                raise PermissionError(f"not run: {json.dumps(m['command'])[:90]}. Is that yours? Then add --run-commands")
             elif kind == "command":
                 used, parts = only_number(run(list(m["command"]))), {}
             elif kind == "github-actions-minutes":
@@ -221,12 +227,17 @@ def check(config: dict, run=default_runner, now: dt.datetime | None = None) -> l
     return out
 
 
+def shown(text) -> str:
+    """A name from the file or from GitHub as one line without hidden characters."""
+    return "".join(c for c in " ".join(str(text).split()) if c.isprintable())[:300]
+
+
 def render(rows: list[dict]) -> str:
     lines = []
     for r in rows:
-        lines.append(f"[{r['state']:>8}] {r['name']}: {r.get('detail', '')}")
+        lines.append(f"[{r['state']:>8}] {shown(r['name'])}: {shown(r.get('detail', ''))}")
         if r.get("parts"):
-            lines.append("           " + ", ".join(f"{k} {v:,.0f}" if v else k for k, v in sorted(r["parts"].items(), key=lambda pair: pair[1], reverse=True)))
+            lines.append("           " + ", ".join(f"{shown(k)} {v:,.0f}" if v else shown(k) for k, v in sorted(r["parts"].items(), key=lambda pair: pair[1], reverse=True)))
     states = {r["state"] for r in rows}
     if "ALERT" in states:
         lines.append("ALERT: a limit is nearly used up. Pause deploying pushes and anything that starts CI until the window resets or the cap is raised.")
@@ -305,6 +316,7 @@ def main(argv=None) -> int:
     c.add_argument("config")
     c.add_argument("--json", action="store_true")
     c.add_argument("--fail-on", choices=("never", "warn", "alert"), default="never")
+    c.add_argument("--run-commands", action="store_true", help="run the programs that command meters name")
     a = p.parse_args(argv)
     if a.cmd == "init":
         print(json.dumps(EXAMPLE, indent=2))
@@ -313,7 +325,7 @@ def main(argv=None) -> int:
         config = json.loads(read_text(a.config))
         if not isinstance(config, dict) or not config.get("meters"):
             raise ValueError("no meters in the file, so nothing was checked")
-        rows = check(config)
+        rows = check(config, commands=a.run_commands)
     except (OSError, ValueError, TypeError, AttributeError) as e:
         print(f"error: {a.config}: {e}", file=sys.stderr)
         return 2

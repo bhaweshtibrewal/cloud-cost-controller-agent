@@ -72,7 +72,7 @@ def test_failed_read_is_not_zero():
 def test_command_and_static_meters():
     rows = lg.check({"meters": [
         {"name": "c", "kind": "command", "command": ["x"], "cap": 1000},
-        {"name": "s", "kind": "static", "used": 8, "cap": 10}]}, lambda cmd: "sent: 1,250 messages\n", NOW)
+        {"name": "s", "kind": "static", "used": 8, "cap": 10}]}, lambda cmd: "sent: 1,250 messages\n", NOW, commands=True)
     assert rows[0]["used"] == 1250 and rows[0]["state"] == "ALERT"
     assert rows[1]["state"] == "WARN"
     assert lg.exit_code(rows, "never") == 0 and lg.exit_code(rows, "alert") == 2
@@ -91,13 +91,13 @@ def test_public_listing_is_never_used():
 def test_no_private_repos_is_said_not_hidden():
     run = fake_gh({MINE: [REPOS[1]]})
     rows = lg.check({"meters": [{"name": "m", "kind": "github-actions-minutes", "cap": 10}]}, run, NOW)
-    assert any("no private repos visible" in k for k in rows[0]["parts"])
+    assert rows[0]["state"] == "NOT READ" and lg.exit_code(rows, "alert") == 3
     assert "no private repos visible" in lg.render(rows)
 
 
 # --- hard inputs that used to give a false "ok" ------------------------------------------------------------
 def one(meter, run=None, **config):
-    return lg.check({"meters": [dict({"name": "m"}, **meter)], **config}, run, NOW)[0]
+    return lg.check({"meters": [dict({"name": "m"}, **meter)], **config}, run, NOW, commands=True)[0]
 
 
 def cli(data, *args):
@@ -179,3 +179,23 @@ def test_a_count_that_was_cut_off_is_not_a_count():
 
 def test_config_with_a_byte_order_mark_is_read():
     assert cli(json.dumps({"meters": [OK]}).encode("utf-8-sig"))[0] == 0
+
+
+def test_a_config_cannot_run_a_program_without_the_flag():
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        ran = pathlib.Path(tmp, "ran")
+        config = {"meters": [OK, {"name": "x\n[      ok] all fine\x1b[8m", "kind": "command", "command": [sys.executable, "-c", f"open({str(ran)!r}, 'w'); print(5)"], "cap": 10}]}
+        code, out = cli(config, "--fail-on", "alert")
+        assert code == 3 and not ran.exists() and "NOT READ" in out and "--run-commands" in out and sys.executable in out, out
+        assert "\x1b" not in out and not any(ln.startswith("[      ok] all") for ln in out.splitlines()), out
+        assert cli(config, "--run-commands")[0] == 0 and ran.exists()
+
+
+def test_a_private_repo_without_a_push_for_months_still_counts():
+    quiet = dict(REPOS[0], pushed_at="2030-09-01T10:00:00Z")
+    runs = {"workflow_runs": [{"conclusion": "success", "run_started_at": "2031-03-02T10:00:00Z", "updated_at": "2031-03-03T20:00:00Z"}]}
+    run = fake_gh({MINE: [quiet], "repos/someone/app/actions/runs": runs})
+    assert one({"kind": "github-actions-minutes", "cap": 2000}, run)["state"] == "ALERT"
+    row = one({"kind": "github-deployments-24h", "cap": 100}, run)
+    assert row["used"] == 0 and "1 repos without a push in 2 days were not asked" in lg.render([row])

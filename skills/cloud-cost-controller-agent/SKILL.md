@@ -7,7 +7,7 @@ metadata:
   source: "https://github.com/bhaweshtibrewal/cloud-cost-controller-agent"
   publisher: "Bhawesh Tibrewal"
   license: "Apache-2.0"
-  version: "0.5.0"
+  version: "0.5.1"
 ---
 
 # Cloud Cost Controller Agent
@@ -44,6 +44,7 @@ python3 scripts/first_wall.py . --visits 3000 --mb 1.5 --deploys 12 --ci-minutes
 
 1. `python3 scripts/first_wall.py . --config > limits.json` writes the meters with the caps filled in.
 2. `python3 scripts/limits_guard.py check limits.json` prints ok, WARN at 70 percent, ALERT at 90, NOT READ or NO CAP.
+   A meter that runs a program needs `--run-commands`: read the commands in the file first.
 3. AI spend and database size read themselves through `scripts/meters.py`. The user makes the key and puts it into an
    environment variable. The others show NOT READ until the number from the dashboard is typed in.
 4. The owner's budget is the cap for AI spend. Ask for it. Each AI provider's own limit is set on its page, too: a meter warns, it
