@@ -2,12 +2,12 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/header-dark.png">
-  <img src="assets/header-light.png" alt="Cloud Cost Controller Agent: Warn before a free-plan limit blocks you. A free, open-source AI agent by Bhawesh Tibrewal." width="100%">
+  <img src="assets/header-light.png" alt="Cloud Cost Controller Agent: Know which free plan stops your app first and at how many visitors. A free, open-source AI agent by Bhawesh Tibrewal." width="100%">
 </picture>
 
 # Cloud Cost Controller Agent: AI agent skill
 
-<h3>Know which free plan stops your app first, and at how many visitors.</h3>
+<h3>Know which free plan stops your app first and at how many visitors.</h3>
 
 Works in Claude Code, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot.
 
@@ -15,7 +15,7 @@ Works in Claude Code, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot.
 
 <h3><a href="#quick-install">Install</a> &nbsp;·&nbsp; <a href="https://github.com/bhaweshtibrewal/ai-agents">The whole AI crew</a></h3>
 
-<p><picture><source media="(max-width: 600px)" srcset="assets/demo-phone.svg"><img src="assets/demo.svg" alt="A captured run of limits_guard.py: one meter is ok, one is a warning, one is an alert and one has no cap set." width="100%"></picture></p>
+<p><picture><source media="(max-width: 600px)" srcset="assets/demo-phone.svg"><img src="assets/demo.svg" alt="A captured run of first_wall.py on an invented shop: one free plan is full at 3,157 visits a month, with fewer deploys at 6,315." width="100%"></picture></p>
 
 </div>
 
@@ -36,35 +36,35 @@ sentence, its link and the day it was read (31 Dec 2026). It opens no connection
 
 ## What it does
 
-<h3>Three levels before a block</h3>
+<h3>The free repair comes first</h3>
 
-<img align="right" src="assets/row-1.svg" alt="Three levels before a block: a captured run" width="470">
+<img align="right" src="assets/row-1.svg" alt="The free repair comes first: quoted from the worked example" width="470">
 
-You get a warning at 70 per cent and an alert at 90, and you choose both lines.
+It shows what fills the plan. Often that is your own deploys and not your visitors.
+
+<br clear="all">
+
+<h3>A warning before the block</h3>
+
+<img align="right" src="assets/row-2.svg" alt="A warning before the block: a captured run" width="470">
+
+A meter warns at 70 percent and gives an alert at 90. You can move both lines.
 
 <br clear="all">
 
 <h3>A broken meter is not a zero</h3>
 
-<img align="right" src="assets/row-2.svg" alt="A broken meter is not a zero: quoted from the worked example" width="470">
+<img align="right" src="assets/row-3.svg" alt="A broken meter is not a zero: quoted from the worked example" width="470">
 
-When it cannot read a meter it says so, so a dead token never looks like a quiet month.
+When it cannot read a meter it says so, so an expired key never looks like a quiet month.
 
 <br clear="all">
 
 <h3>The day the cap will be hit</h3>
 
-<img align="right" src="assets/row-3.svg" alt="The day the cap will be hit: quoted from the worked example" width="470">
+<img align="right" src="assets/row-4.svg" alt="The day the cap will be hit: quoted from the worked example" width="470">
 
 From your saved runs it works out the pace and the day the allowance runs out.
-
-<br clear="all">
-
-<h3>It names what eats the allowance</h3>
-
-<img align="right" src="assets/row-4.svg" alt="It names what eats the allowance: quoted from the worked example" width="470">
-
-The hand-back says which workflow uses most of the minutes and leaves the decision to you.
 
 <br clear="all">
 
@@ -92,17 +92,12 @@ wrapped. To repeat them:
 ```bash
 git clone https://github.com/bhaweshtibrewal/cloud-cost-controller-agent
 cd cloud-cost-controller-agent/examples
+python3 ../skills/cloud-cost-controller-agent/scripts/first_wall.py bakery --visits 3000 --mb 1.5 --deploys 12 --ci-minutes 4 --mails 400 | grep -e STOPS -e FIRST
+python3 ../skills/cloud-cost-controller-agent/scripts/first_wall.py bakery --visits 3000 --mb 1.5 --deploys 4 --ci-minutes 4 --mails 400 | grep FIRST
 python3 ../skills/cloud-cost-controller-agent/scripts/limits_guard.py check limits.json --fail-on alert
 ```
 
 </details>
-
-## What the script does not see
-
-`first_wall.py` finds a service by its files, package names and names in `.env`, so one that was set up by hand is missed. It does not
-know your plan. CPU time, awake hours and stored files are in the text below the sum, not in it. `limits_guard.py` knows only the meters in
-the file and does not notice MB against GB. CI minutes assume one job for each run and deploys count GitHub's own records, so treat both
-as a floor.
 
 ## Quick install
 
@@ -332,6 +327,18 @@ pip install skills-ref && agentskills validate skills/cloud-cost-controller-agen
 
 In CI the word list comes from the `CHECK_BANNED_WORDS` repo secret (the words themselves, one per line) and the
 allow list from the `CHECK_ALLOW_PATTERNS` repo secret (one pattern per line).
+
+</details>
+
+<details>
+<summary><b>More</b></summary>
+
+## What the script does not see
+
+`first_wall.py` finds a service by its files, package names and names in `.env`, so one that was set up by hand is missed. It does not
+know your plan. CPU time, awake hours and stored files are in the text below the sum, not in it. `limits_guard.py` knows only the meters in
+the file and does not notice MB against GB. CI minutes assume one job for each run and deploys count GitHub's own records, so treat both
+as a floor.
 
 </details>
 
