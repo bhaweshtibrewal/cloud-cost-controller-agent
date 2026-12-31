@@ -19,7 +19,7 @@ Works in Claude Code, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot.
 
 </div>
 
-**Cloud Cost Controller Agent** (job title: Cloud Cost Controller) is a free, open-source AI agent skill. It reads how much of each free-plan allowance you have used (CI minutes, deploys per day and any metered count you add) and warns before a limit blocks you. Read only. It works in any agent that loads the open Agent Skills format: Claude Code and the Claude apps, ChatGPT, Gemini, Codex, Cursor, GitHub Copilot and local agents (see [Use it with](#use-it-with)). An `AGENTS.md` copy covers other coding agents.
+**Cloud Cost Controller Agent** is a free, open-source AI agent skill. It tells you which free plan stops your app first, at how many visitors and what to change so that it does not. Then it sets up meters that warn in time. Read only. It works in any agent that loads the open Agent Skills format: Claude Code and the Claude apps, ChatGPT, Gemini, Codex, Cursor, GitHub Copilot and local agents (see [Use it with](#use-it-with)). An `AGENTS.md` copy covers other coding agents.
 
 **Four free plans and 3,000 visitors in December. Which one switches the shop off?** Point it at the project:
 
@@ -174,6 +174,8 @@ The skill loads when a request looks like one of these:
 ## Example prompts
 
 ```text
+I expect 3,000 visitors in December and everything runs on free plans. Which one stops my app first?
+
 Set up the free-tier limits guard for this repo: CI minutes, deploys per day and the nightly test run. I will give you the caps from my plan page.
 
 Our cloud bill jumped this month. Here are the two exports. Tell me what rose and why, in numbers.
@@ -222,7 +224,7 @@ Helper scripts run only where the agent can run code. The Gemini app and the Cla
 
 ### What is Cloud Cost Controller Agent?
 
-Cloud Cost Controller Agent is a free, open-source AI agent skill published as part of Bhawesh Tibrewal's AI Crew. It reads how much of each free-plan allowance you have used (CI minutes, deploys per day and any metered count you add) and warns before a limit blocks you.
+Cloud Cost Controller Agent is a free, open-source AI agent skill published as part of Bhawesh Tibrewal's AI Crew. It tells you which free plan stops your app first, at how many visitors and what to change so that it does not. Then it sets up meters that warn in time. Read only.
 
 ### Is Cloud Cost Controller Agent a Claude skill?
 
