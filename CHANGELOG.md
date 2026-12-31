@@ -2,6 +2,12 @@
 
 All notable changes to Cloud Cost Controller Agent are listed here. Versions follow semantic versioning.
 
+## v0.5.2
+
+- The page has a new title: "Cloud Cost Controller: see your cloud limits before they stop your app". What it runs in stands in the first line under it.
+- New part "Make this agent better": how to report a wrong answer or change the text in the browser, without a terminal.
+- `tools/check_repo.py` is the crew's current copy.
+
 ## v0.5.1
 
 - Fixed: `limits_guard.py check` ran any program that a `limits.json` named, although its help said "read only". A file in a cloned repo was enough. **Command meters now need `--run-commands`.** Without it the command is shown and the meter is NOT READ, so a gate with `--fail-on` gives exit 3 until you add the flag.
