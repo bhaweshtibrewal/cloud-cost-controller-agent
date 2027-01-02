@@ -41,7 +41,18 @@ def text_of(path):
     return raw.decode("utf-16" if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-8-sig", "replace")
 
 
-def scan(root, services):
+def packages(text):
+    """Package names in requirements.txt, pyproject.toml or Pipfile: the first word of a line and each text in a list on that line."""
+    names = set(re.findall(r"(?m)^[^\S\n]*[\"']?([A-Za-z][\w.-]*)", text))
+    for line in text.splitlines():
+        row = line.strip()
+        listed = re.match(r"[\w\"'-]+\s*=\s*\[", row)
+        if row[:1] in ("'", '"') or listed and not row.startswith(("keywords", "classifiers")):
+            names |= set(re.findall(r"[\"']([A-Za-z][\w.-]*)", row))
+    return {n.lower() for n in names}
+
+
+def scan(root, services, notes=None):
     """{service id: why it was found}, number of files that could hold a trace."""
     root = Path(root)
     if not root.is_dir():
@@ -63,11 +74,11 @@ def scan(root, services):
                     for key in ("dependencies", "devDependencies"):
                         names |= set(data.get(key) or {}) if isinstance(data, dict) else set()
                 elif re.fullmatch(r"requirements[\w.-]*\.txt|pyproject\.toml|Pipfile", f):
-                    kind, names = "deps", {n.lower() for n in re.findall(r"(?m)^\s*[\"']?([A-Za-z][\w.-]*)", text_of(path))}
+                    kind, names = "deps", packages(text_of(path))
                 elif f == ".env" or f.startswith(".env."):
-                    kind, names = "env", set(re.findall(r"(?m)^\s*(?:export\s+)?(?:NEXT_PUBLIC_|VITE_|PUBLIC_)?([A-Z][A-Z0-9_]*)\s*=", text_of(path)))
+                    kind, names = "env", set(re.findall(r"(?m)^[^\S\n]*(?:export\s+)?(?:NEXT_PUBLIC_|NUXT_PUBLIC_|NUXT_|EXPO_PUBLIC_|REACT_APP_|GATSBY_|VITE_|PUBLIC_)?([A-Z][A-Z0-9_]*)\s*=", text_of(path)))
             except (OSError, ValueError):
-                print(f"NOT READ  {rel / f}")
+                print(f"NOT READ  {rel / f}", file=notes)
                 continue
             if not kind:
                 continue
@@ -149,7 +160,7 @@ def main(argv=None):
                     raise Stop(f"no service called {name}. Known: {', '.join(by)}")
                 found[name] = "you named it"
         if a.project:
-            more, read = scan(a.project, data["services"])
+            more, read = scan(a.project, data["services"], sys.stderr if a.config else None)
             for k, v in more.items():
                 found.setdefault(k, v)
             if not found:

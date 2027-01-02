@@ -180,9 +180,12 @@ def usage(v) -> float:
     return x
 
 
+UNIT = r"(?:\s?(?:%|(?i:[km]|percent|per cent|thousand|million|billion|mio|mn|bn|lakh|crore)\b))?"
+
+
 def only_number(text: str) -> float:
     """The one number a command printed. Two numbers, a percent, 2.9k or 1,5 are refused: picking one would be a guess."""
-    found = re.findall(r"-?\d[\d.,]*\d(?:%|[kKmM]\b)?|-?\d(?:%|[kKmM]\b)?", text)
+    found = re.findall(r"-?\d[\d.,]*\d" + UNIT + r"|-?\d" + UNIT, text)
     if not found:
         raise ValueError("command printed no number")
     if len(found) > 1:
@@ -190,6 +193,11 @@ def only_number(text: str) -> float:
     if not re.fullmatch(r"(?:\d+|\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})+,\d{3})(?:\.\d+)?", found[0]):
         raise ValueError(f"command printed {found[0]!r}: make it print a plain number such as 2950")
     return float(found[0].replace(",", ""))
+
+
+def amount(x: float) -> str:
+    """1,200 or 0.4 or 12.34: two decimals at most and none that are zero."""
+    return f"{x:,.2f}".rstrip("0").rstrip(".")
 
 
 def check(config: dict, run=default_runner, now: dt.datetime | None = None, commands: bool = False) -> list[dict]:
@@ -220,7 +228,7 @@ def check(config: dict, run=default_runner, now: dt.datetime | None = None, comm
             if cap is not None:
                 usage(cap)
             row.update(used=used, cap=cap, parts=parts, state=level(used, cap, warn, alert))
-            row["detail"] = f"{used:,.0f} of {cap:,.0f} ({used / cap:.0%})" if cap else f"{used:,.0f} ({'the cap is 0' if cap == 0 else 'no cap set'})"
+            row["detail"] = f"{amount(used)} of {amount(cap)} ({used / cap:.0%})" if cap else f"{amount(used)} ({'the cap is 0' if cap == 0 else 'no cap set'})"
         except Exception as e:  # never guess a number that was not read
             row.update(state="NOT READ", detail=str(e)[:160])
         out.append(row)

@@ -2,6 +2,19 @@
 
 All notable changes to Cloud Cost Controller Agent are listed here. Versions follow semantic versioning.
 
+## v0.5.4
+
+- Fixed: `first_wall.py` missed packages that stand on one line of `pyproject.toml`, such as `dependencies = ["openai", "resend"]`.
+- Fixed: `first_wall.py` missed names in `.env` files that start with the prefix of Expo, Nuxt, Gatsby or Create React App, such as
+  `EXPO_PUBLIC_SUPABASE_URL`.
+- Fixed: `first_wall.py --config > limits.json` wrote a broken file when one `package.json` could not be read. That note goes to the
+  screen now and not into the file.
+- Fixed: `limits_guard.py` read "98 %" as 98 and "2.9 million" as 2.9 when a command printed a space there, so a full meter looked ok.
+  Both are NOT READ now.
+- Fixed: small amounts were rounded to whole numbers: 0.4 of 0.5 GB was shown as "0 of 0" and 3.20 USD as 3.
+- Fixed: `meters.py openai` gave 0.00 for a report with no day in it. That is not read now.
+- Fixed: `first_wall.py` needed many seconds for a file with thousands of empty lines.
+
 ## v0.5.3
 
 - The public text no longer names specific AI tools: it says any AI assistant or agent.

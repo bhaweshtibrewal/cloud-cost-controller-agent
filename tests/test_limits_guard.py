@@ -199,3 +199,18 @@ def test_a_private_repo_without_a_push_for_months_still_counts():
     assert one({"kind": "github-actions-minutes", "cap": 2000}, run)["state"] == "ALERT"
     row = one({"kind": "github-deployments-24h", "cap": 100}, run)
     assert row["used"] == 0 and "1 repos without a push in 2 days were not asked" in lg.render([row])
+
+
+def test_a_percent_or_a_thousand_after_a_space_is_not_read():
+    m = {"kind": "command", "command": ["x"], "cap": 3000}
+    for text in ("98 %", "98 percent", "2.9 k", "2.9 K sent", "2.9 million", "3 Thousand", "2 bn"):
+        assert one(m, lambda c, t=text: t)["state"] == "NOT READ", text
+    for text, want in (("2950 mails", 2950), ("12 messages", 12), ("3 kinds", 3), ("2.9 GB", 2.9)):
+        assert one(m, lambda c, t=text: t)["used"] == want, text
+
+
+def test_small_amounts_are_shown_as_they_are():
+    for used, cap, want in ((0.4, 0.5, "0.4 of 0.5 (80%)"), (3.2, 10, "3.2 of 10 (32%)"), (12.34, 20, "12.34 of 20 (62%)"),
+                            (1200, 3000, "1,200 of 3,000 (40%)"), (1000.0, 2000, "1,000 of 2,000 (50%)")):
+        assert one({"kind": "static", "used": used, "cap": cap})["detail"] == want
+    assert one({"kind": "static", "used": 0.4, "cap": None})["detail"] == "0.4 (no cap set)"

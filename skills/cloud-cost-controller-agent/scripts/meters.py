@@ -77,7 +77,10 @@ def openrouter(now, fetch=get):
 
 def openai(now, fetch=get):
     start = int(dt.datetime(now.year, now.month, 1, tzinfo=dt.timezone.utc).timestamp())
-    return pages(f"https://api.openai.com/v1/organization/costs?start_time={start}&bucket_width=1d&limit=31", {"Authorization": "Bearer " + need("OPENAI_ADMIN_KEY")}, fetch)[0]
+    total, seen = pages(f"https://api.openai.com/v1/organization/costs?start_time={start}&bucket_width=1d&limit=31", {"Authorization": "Bearer " + need("OPENAI_ADMIN_KEY")}, fetch)
+    if not seen:
+        raise Stop("the report has no day in it")
+    return total
 
 
 def anthropic(now, fetch=get):

@@ -139,3 +139,45 @@ def test_a_key_does_not_follow_a_redirect():
     finally:
         s.shutdown()
         s.server_close()
+
+
+# Found by running the scripts on ordinary projects, 2 Jan 2027.
+
+def folder(files):
+    tmp = tempfile.TemporaryDirectory()
+    for name, text in files.items():
+        pathlib.Path(tmp.name, name).write_text(text, encoding="utf-8")
+    return tmp
+
+
+def test_packages_on_one_line_of_pyproject_are_found():
+    for text in ('dependencies = ["openai>=1", "resend"]', 'dependencies = [\n  "openai>=1", "resend",\n]', "ai = ['openai[x]>=1', 'resend']"):
+        with folder({"pyproject.toml": "[project]\nname = 'x'\n" + text + "\n"}) as tmp:
+            out = run(fw, tmp, "--visits", "10")[1]
+            assert "OpenAI API (openai in pyproject.toml)" in out and "Resend Free" in out, out
+    with folder({"pyproject.toml": '[project]\ndescription = "openai helper"\nkeywords = ["openai", "resend"]\n'}) as tmp:
+        assert run(fw, tmp, "--visits", "10")[0] == 2
+
+
+def test_names_with_the_prefix_of_a_frontend_tool_are_found():
+    for prefix in ("", "NEXT_PUBLIC_", "VITE_", "PUBLIC_", "EXPO_PUBLIC_", "REACT_APP_", "NUXT_PUBLIC_", "NUXT_", "GATSBY_"):
+        with folder({".env": prefix + "SUPABASE_URL=x\n"}) as tmp:
+            assert "Supabase Free (SUPABASE_URL" in run(fw, tmp, "--visits", "10")[1], prefix
+
+
+def test_the_config_stays_json_when_a_file_was_not_read():
+    with folder({"package.json": "{broken", "netlify.toml": ""}) as tmp:
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            assert fw.main([tmp, "--config"]) == 0
+        assert json.loads(out.getvalue())["meters"] and "NOT READ  package.json" in err.getvalue()
+
+
+def test_an_openai_report_without_a_day_is_not_zero():
+    os.environ["OPENAI_ADMIN_KEY"] = "k"
+    try:
+        mt.openai(NOW, lambda u, h: {"data": [], "has_more": False})
+        raise AssertionError("no day in the report came back as 0")
+    except mt.Stop:
+        pass
+    assert mt.openai(NOW, lambda u, h: {"data": [{"results": []}], "has_more": False}) == 0
